@@ -228,6 +228,13 @@ module.exports = (_ => {
 					}
 					types = BDFDB.ObjectUtils.sort(types, "name");
 				}
+				types["reaction"] = {
+                    name: "Reaction Added",
+                    src: BDFDB.LibraryModules.SoundParser("./message1.mp3"),
+                    mute: false,
+                    streamMute: false,
+                    invisibleMute: false
+                };
 				for (let pack in defaultAudios) defaultAudios[pack] = BDFDB.ObjectUtils.sort(defaultAudios[pack]);
 				
 				if (BDFDB.DiscordUtils.isPlaformEmbedded()) {
@@ -252,6 +259,16 @@ module.exports = (_ => {
 				}
 				
 				BDFDB.PatchUtils.patch(this, BDFDB.LibraryModules.DispatchApiUtils, "dispatch", {after: e => {
+					if (BDFDB.ObjectUtils.is(e.methodArguments[0]) && e.methodArguments[0].type == "MESSAGE_REACTION_ADD") {
+						const eventData = e.methodArguments[0];
+						if (eventData.user_id != BDFDB.UserUtils.me.id) {
+							const message = BDFDB.LibraryStores.MessageStore.getMessage(eventData.channel_id, eventData.message_id);
+							if (message && message.author.id == BDFDB.UserUtils.me.id) {
+								this.fireEvent("reaction");
+								this.playAudio("reaction");
+							}
+						}
+					}
 					if (BDFDB.ObjectUtils.is(e.methodArguments[0]) && (e.methodArguments[0].type == "CALL_DELETE" || e.methodArguments[0].type == "CALL_UPDATE" && !e.methodArguments[0].ringing.includes(BDFDB.UserUtils.me.id))) {
 						["call_ringing", "call_calling"].forEach(type => {
 							if (createdAudios[type]) createdAudios[type].stop();
